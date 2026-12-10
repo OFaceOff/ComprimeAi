@@ -6,9 +6,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>ComprimeAi - Compressor e Redutor de Arquivos Online</title>
     <meta name="description"
-        content="Reduza o tamanho dos seus arquivos (JPG, PNG, WEBP) online, grátis e com total privacidade. O processo ocorre 100% no seu navegador.">
+        content="Reduza o tamanho dos seus arquivos (fotos, vídeos, áudios e textos) online, grátis e com total privacidade. O processo ocorre 100% no seu navegador.">
     <meta name="keywords"
-        content="comprimir arquivos, reduzir imagem, diminuir tamanho do arquivo, compressor de imagem, redutor de arquivos, otimizar jpg, png, webp, FStudio">
+        content="comprimir arquivos, reduzir imagem, comprimir video, comprimir audio, diminuir tamanho do arquivo, compressor de imagem, redutor de arquivos, otimizar jpg, png, webp, mp3, mp4, FStudio">
     <meta name="author" content="FStudio">
     <meta name="robots" content="index, follow">
     <meta name="language" content="Portuguese">
@@ -62,49 +62,33 @@
 
     <main class="max-w-6xl mx-auto px-4 py-6 md:py-8">
 
-        <div
+        <div id="mode-tabs"
             class="flex space-x-2 bg-gray-200/60 dark:bg-gray-800 p-1.5 rounded-xl mb-6 md:mb-8 overflow-x-auto hide-scrollbar max-w-2xl mx-auto snap-x transition-colors">
-            <button
-                class="tab-transition flex-shrink-0 min-w-[110px] md:flex-1 flex items-center justify-center gap-2 bg-white dark:bg-gray-700 shadow-sm py-2.5 px-4 rounded-lg text-sm font-semibold text-blue-600 dark:text-blue-400 snap-center">
+            <button data-mode="photo"
+                class="mode-tab tab-transition flex-shrink-0 min-w-[110px] md:flex-1 flex items-center justify-center gap-2 py-2.5 px-4 rounded-lg text-sm snap-center">
                 <i data-lucide="image" class="w-4 h-4"></i> Fotos
             </button>
-            <button onclick="showComingSoon('Vídeos')"
-                class="tab-transition flex-shrink-0 min-w-[110px] md:flex-1 flex items-center justify-center gap-2 py-2.5 px-4 rounded-lg text-sm font-medium text-gray-500 dark:text-gray-400 hover:bg-white dark:hover:bg-gray-700 hover:text-gray-800 dark:hover:text-white hover:shadow-sm snap-center">
+            <button data-mode="video"
+                class="mode-tab tab-transition flex-shrink-0 min-w-[110px] md:flex-1 flex items-center justify-center gap-2 py-2.5 px-4 rounded-lg text-sm snap-center">
                 <i data-lucide="video" class="w-4 h-4"></i> Vídeos
             </button>
-            <button onclick="showComingSoon('Áudios')"
-                class="tab-transition flex-shrink-0 min-w-[110px] md:flex-1 flex items-center justify-center gap-2 py-2.5 px-4 rounded-lg text-sm font-medium text-gray-500 dark:text-gray-400 hover:bg-white dark:hover:bg-gray-700 hover:text-gray-800 dark:hover:text-white hover:shadow-sm snap-center">
+            <button data-mode="audio"
+                class="mode-tab tab-transition flex-shrink-0 min-w-[110px] md:flex-1 flex items-center justify-center gap-2 py-2.5 px-4 rounded-lg text-sm snap-center">
                 <i data-lucide="music" class="w-4 h-4"></i> Áudios
             </button>
-            <button onclick="showComingSoon('Textos')"
-                class="tab-transition flex-shrink-0 min-w-[110px] md:flex-1 flex items-center justify-center gap-2 py-2.5 px-4 rounded-lg text-sm font-medium text-gray-500 dark:text-gray-400 hover:bg-white dark:hover:bg-gray-700 hover:text-gray-800 dark:hover:text-white hover:shadow-sm snap-center">
+            <button data-mode="text"
+                class="mode-tab tab-transition flex-shrink-0 min-w-[110px] md:flex-1 flex items-center justify-center gap-2 py-2.5 px-4 rounded-lg text-sm snap-center">
                 <i data-lucide="file-text" class="w-4 h-4"></i> Textos
-            </button>
-        </div>
-
-        <div id="coming-soon-alert"
-            class="hidden max-w-2xl mx-auto mb-6 bg-blue-50 dark:bg-blue-900/20 text-blue-800 dark:text-blue-300 p-4 rounded-lg flex items-start justify-between gap-3 transition-colors border border-blue-100 dark:border-blue-800/30">
-            <div class="flex items-start gap-3">
-                <i data-lucide="info" class="w-5 h-5 mt-0.5 text-blue-600 dark:text-blue-400 flex-shrink-0"></i>
-                <div>
-                    <h3 class="font-semibold" id="coming-soon-title">Recurso em desenvolvimento</h3>
-                    <p class="text-sm mt-1 opacity-90">Ainda estamos a trabalhar na otimização de <span
-                            id="coming-soon-type" class="font-bold"></span>. Fique ligado nas próximas atualizações!</p>
-                </div>
-            </div>
-            <button onclick="closeComingSoon()"
-                class="text-blue-500 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-200 transition-colors p-1 flex-shrink-0"
-                title="Fechar">
-                <i data-lucide="x" class="w-5 h-5"></i>
             </button>
         </div>
 
         <div id="upload-area" class="max-w-2xl mx-auto">
             <div class="text-center mb-6">
-                <h2 class="text-2xl md:text-3xl font-bold text-gray-900 dark:text-white">Reduza o tamanho das suas fotos
-                </h2>
-                <p class="text-sm md:text-base text-gray-500 dark:text-gray-400 mt-2 px-2">Comprima imagens JPG, PNG ou
-                    WEBP indicando o tamanho exato desejado. Todo processamento ocorre localmente.</p>
+                <h2 id="upload-heading" class="text-2xl md:text-3xl font-bold text-gray-900 dark:text-white">Reduza o
+                    tamanho das suas fotos</h2>
+                <p id="upload-subheading" class="text-sm md:text-base text-gray-500 dark:text-gray-400 mt-2 px-2">
+                    Comprima imagens JPG, PNG ou WEBP indicando o tamanho exato desejado. Todo processamento ocorre
+                    localmente.</p>
             </div>
 
             <label for="file-input" id="drop-zone"
@@ -117,7 +101,8 @@
                     </div>
                     <p class="mb-2 text-base md:text-lg text-gray-700 dark:text-gray-200 font-medium"><span
                             class="text-blue-600 dark:text-blue-400">Clique para enviar</span> ou arraste e solte</p>
-                    <p class="text-xs text-gray-500 dark:text-gray-400">Suporta JPG, PNG, WEBP (Max 20MB)</p>
+                    <p id="drop-zone-hint" class="text-xs text-gray-500 dark:text-gray-400">Suporta JPG, PNG, WEBP
+                        (Máx. 20MB)</p>
                 </div>
                 <input id="file-input" type="file" class="hidden" accept="image/png, image/jpeg, image/webp" />
             </label>
@@ -130,7 +115,7 @@
                 <button id="reset-btn"
                     class="text-sm font-medium text-gray-500 dark:text-gray-400 hover:text-red-600 dark:hover:text-red-400 flex items-center gap-1 transition-colors">
                     <i data-lucide="trash-2" class="w-4 h-4"></i> <span class="hidden sm:inline">Descartar
-                        imagem</span><span class="sm:hidden">Descartar</span>
+                        arquivo</span><span class="sm:hidden">Descartar</span>
                 </button>
             </div>
 
@@ -141,7 +126,8 @@
                         class="bg-white dark:bg-gray-800 p-5 md:p-6 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700 transition-colors">
 
                         <div class="flex justify-between items-end mb-4">
-                            <label for="size-slider" class="block text-sm font-medium text-gray-700 dark:text-gray-200">
+                            <label for="size-slider"
+                                class="block text-sm font-medium text-gray-700 dark:text-gray-200">
                                 Tamanho Desejado
                             </label>
                             <div
@@ -172,10 +158,15 @@
                             <i data-lucide="info"
                                 class="w-4 h-4 text-blue-500 dark:text-blue-400 mt-0.5 flex-shrink-0"></i>
                             <p class="text-xs text-blue-700 dark:text-blue-300 leading-relaxed">
-                                O tamanho escolhido é maior que a compressão natural máxima. O arquivo foi ajustado para
-                                atingir <b>exatamente</b> o peso informado sem perder qualidade.
+                                O tamanho escolhido é maior que a compressão natural máxima. O arquivo foi ajustado
+                                para atingir <b>exatamente</b> o peso informado sem perder qualidade.
                             </p>
                         </div>
+
+                        <button id="recompress-btn"
+                            class="hidden w-full mt-4 bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 text-gray-700 dark:text-gray-200 font-medium py-2.5 px-4 rounded-xl flex items-center justify-center gap-2 transition-colors text-sm">
+                            <i data-lucide="refresh-cw" class="w-4 h-4"></i> Aplicar novo tamanho
+                        </button>
 
                         <div class="mt-6 md:mt-8 space-y-3 md:space-y-4">
                             <div
@@ -200,14 +191,14 @@
                         <button id="download-btn"
                             class="w-full mt-6 md:mt-8 bg-blue-600 hover:bg-blue-700 dark:bg-blue-500 dark:hover:bg-blue-600 text-white font-semibold py-3 px-4 rounded-xl flex items-center justify-center gap-2 transition-colors shadow-sm shadow-blue-200 dark:shadow-none">
                             <i data-lucide="download" class="w-5 h-5"></i>
-                            Baixar Imagem
+                            Baixar Arquivo
                         </button>
                     </div>
                 </div>
 
                 <div class="lg:col-span-8 order-1 lg:order-2">
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 h-full">
 
+                    <div id="preview-photo" class="preview-panel grid grid-cols-1 md:grid-cols-2 gap-4 h-full">
                         <div
                             class="bg-white dark:bg-gray-800 p-3 md:p-4 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700 flex flex-col transition-colors">
                             <span
@@ -215,10 +206,9 @@
                             <div
                                 class="flex-1 bg-gray-100 dark:bg-gray-900 rounded-xl overflow-hidden flex items-center justify-center relative min-h-[200px] md:min-h-[300px]">
                                 <img id="original-preview" class="max-w-full max-h-full object-contain p-2" src=""
-                                    alt="Imagem original">
+                                    alt="Arquivo original">
                             </div>
                         </div>
-
                         <div
                             class="bg-white dark:bg-gray-800 p-3 md:p-4 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700 flex flex-col transition-colors">
                             <span
@@ -233,11 +223,96 @@
                             <div
                                 class="flex-1 bg-gray-100 dark:bg-gray-900 rounded-xl overflow-hidden flex items-center justify-center relative min-h-[200px] md:min-h-[300px] checker-bg">
                                 <img id="compressed-preview" class="max-w-full max-h-full object-contain p-2" src=""
-                                    alt="Imagem comprimida">
+                                    alt="Arquivo comprimido">
                             </div>
                         </div>
-
                     </div>
+
+                    <div id="preview-video" class="preview-panel hidden grid grid-cols-1 md:grid-cols-2 gap-4 h-full">
+                        <div
+                            class="bg-white dark:bg-gray-800 p-3 md:p-4 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700 flex flex-col transition-colors">
+                            <span
+                                class="text-xs font-bold text-gray-400 dark:text-gray-500 uppercase tracking-wider mb-2 md:mb-3">Original</span>
+                            <div
+                                class="flex-1 bg-gray-100 dark:bg-gray-900 rounded-xl overflow-hidden flex items-center justify-center relative min-h-[200px] md:min-h-[300px]">
+                                <video id="original-video-preview" class="max-w-full max-h-full" controls></video>
+                            </div>
+                        </div>
+                        <div
+                            class="bg-white dark:bg-gray-800 p-3 md:p-4 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700 flex flex-col transition-colors">
+                            <span
+                                class="text-xs font-bold text-blue-500 dark:text-blue-400 uppercase tracking-wider mb-2 md:mb-3 flex justify-between items-center">
+                                Resultado
+                                <span class="flex h-2 w-2 relative">
+                                    <span
+                                        class="animate-ping absolute inline-flex h-full w-full rounded-full bg-blue-400 opacity-75"></span>
+                                    <span class="relative inline-flex rounded-full h-2 w-2 bg-blue-500"></span>
+                                </span>
+                            </span>
+                            <div
+                                class="flex-1 bg-gray-100 dark:bg-gray-900 rounded-xl overflow-hidden flex items-center justify-center relative min-h-[200px] md:min-h-[300px] checker-bg">
+                                <video id="compressed-video-preview" class="max-w-full max-h-full" controls></video>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div id="preview-audio" class="preview-panel hidden grid grid-cols-1 md:grid-cols-2 gap-4 h-full">
+                        <div
+                            class="bg-white dark:bg-gray-800 p-3 md:p-4 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700 flex flex-col transition-colors">
+                            <span
+                                class="text-xs font-bold text-gray-400 dark:text-gray-500 uppercase tracking-wider mb-2 md:mb-3">Original</span>
+                            <div
+                                class="flex-1 bg-gray-100 dark:bg-gray-900 rounded-xl flex flex-col items-center justify-center gap-4 relative min-h-[200px] md:min-h-[300px] p-4">
+                                <i data-lucide="music" class="w-10 h-10 text-gray-400 dark:text-gray-500"></i>
+                                <audio id="original-audio-preview" class="w-full" controls></audio>
+                            </div>
+                        </div>
+                        <div
+                            class="bg-white dark:bg-gray-800 p-3 md:p-4 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700 flex flex-col transition-colors">
+                            <span
+                                class="text-xs font-bold text-blue-500 dark:text-blue-400 uppercase tracking-wider mb-2 md:mb-3 flex justify-between items-center">
+                                Resultado
+                                <span class="flex h-2 w-2 relative">
+                                    <span
+                                        class="animate-ping absolute inline-flex h-full w-full rounded-full bg-blue-400 opacity-75"></span>
+                                    <span class="relative inline-flex rounded-full h-2 w-2 bg-blue-500"></span>
+                                </span>
+                            </span>
+                            <div
+                                class="flex-1 bg-gray-100 dark:bg-gray-900 rounded-xl flex flex-col items-center justify-center gap-4 relative min-h-[200px] md:min-h-[300px] p-4 checker-bg">
+                                <i data-lucide="music" class="w-10 h-10 text-blue-400 dark:text-blue-500"></i>
+                                <audio id="compressed-audio-preview" class="w-full" controls></audio>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div id="preview-text" class="preview-panel hidden grid grid-cols-1 md:grid-cols-2 gap-4 h-full">
+                        <div
+                            class="bg-white dark:bg-gray-800 p-3 md:p-4 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700 flex flex-col transition-colors">
+                            <span
+                                class="text-xs font-bold text-gray-400 dark:text-gray-500 uppercase tracking-wider mb-2 md:mb-3">Original</span>
+                            <div
+                                class="flex-1 bg-gray-100 dark:bg-gray-900 rounded-xl flex flex-col items-center justify-center gap-3 relative min-h-[200px] md:min-h-[300px] p-4 text-center">
+                                <i data-lucide="file-text" class="w-10 h-10 text-gray-400 dark:text-gray-500"></i>
+                                <span id="text-original-name"
+                                    class="text-sm text-gray-600 dark:text-gray-300 break-all">--</span>
+                            </div>
+                        </div>
+                        <div
+                            class="bg-white dark:bg-gray-800 p-3 md:p-4 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700 flex flex-col transition-colors">
+                            <span
+                                class="text-xs font-bold text-blue-500 dark:text-blue-400 uppercase tracking-wider mb-2 md:mb-3">Resultado</span>
+                            <div
+                                class="flex-1 bg-gray-100 dark:bg-gray-900 rounded-xl flex flex-col items-center justify-center gap-3 relative min-h-[200px] md:min-h-[300px] p-4 text-center checker-bg">
+                                <i data-lucide="file-archive" class="w-10 h-10 text-blue-400 dark:text-blue-500"></i>
+                                <span id="text-compressed-name"
+                                    class="text-sm text-blue-600 dark:text-blue-400 break-all">--</span>
+                                <p class="text-xs text-gray-400 dark:text-gray-500 max-w-[220px]">Baixe e descompacte
+                                    com qualquer ferramenta compatível com gzip (7-Zip, WinRAR, gunzip...).</p>
+                            </div>
+                        </div>
+                    </div>
+
                 </div>
 
             </div>
@@ -262,17 +337,30 @@
                 </button>
             </div>
             <div class="space-y-4 text-sm text-gray-600 dark:text-gray-300 leading-relaxed">
-                <p>O <strong>ComprimeAi</strong> foi desenvolvido para facilitar a otimização de imagens no dia a dia,
-                    focando em velocidade e segurança.</p>
-                <p>Todo o processamento é feito localmente no seu dispositivo. As suas fotos nunca são enviadas para
-                    nenhum servidor, garantindo total privacidade e um funcionamento imediato, sem consumir os seus
-                    dados de internet.</p>
+                <p>O <strong>ComprimeAi</strong> foi desenvolvido para facilitar a otimização de fotos, vídeos, áudios
+                    e textos no dia a dia, focando em velocidade e segurança.</p>
+                <p>Todo o processamento é feito localmente no seu dispositivo (incluindo vídeo e áudio, via
+                    WebAssembly). Os seus arquivos nunca são enviados para nenhum servidor, garantindo total
+                    privacidade e um funcionamento imediato, sem consumir os seus dados de internet além do download
+                    inicial do motor de conversão.</p>
             </div>
             <div class="mt-6 flex justify-end">
                 <button onclick="closeAboutModal()"
                     class="bg-blue-600 hover:bg-blue-700 dark:bg-blue-500 dark:hover:bg-blue-600 text-white font-medium py-2 px-5 rounded-xl transition-colors shadow-sm shadow-blue-200 dark:shadow-none w-full sm:w-auto">
                     Entendi
                 </button>
+            </div>
+        </div>
+    </div>
+
+    <div id="processing-overlay"
+        class="fixed inset-0 bg-gray-900/60 dark:bg-black/70 z-50 hidden flex items-center justify-center backdrop-blur-sm p-4">
+        <div class="bg-white dark:bg-gray-800 w-full max-w-sm p-6 rounded-2xl shadow-xl text-center">
+            <i data-lucide="loader-circle" class="w-8 h-8 text-blue-600 dark:text-blue-400 mx-auto mb-4 animate-spin"></i>
+            <p id="processing-message" class="text-sm text-gray-700 dark:text-gray-200 mb-4">Processando...</p>
+            <div class="w-full bg-gray-200 dark:bg-gray-700 rounded-full h-2 overflow-hidden">
+                <div id="processing-bar" class="bg-blue-600 dark:bg-blue-500 h-2 rounded-full transition-all"
+                    style="width: 0%"></div>
             </div>
         </div>
     </div>
