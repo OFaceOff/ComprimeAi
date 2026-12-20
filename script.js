@@ -25,10 +25,6 @@ themeToggleBtn.addEventListener('click', () => {
     setTheme(!htmlElement.classList.contains('dark'));
 });
 
-/* ==========================================================================
-   Configuração por modo (Fotos / Vídeos / Áudios / Textos)
-   ========================================================================== */
-
 const MODE_CONFIG = {
     photo: {
         accept: 'image/png, image/jpeg, image/webp',
@@ -82,10 +78,6 @@ const MODE_CONFIG = {
 
 let currentMode = null;
 
-/* ==========================================================================
-   Estado e referências de elementos
-   ========================================================================== */
-
 let originalFile = null;
 let originalImageObj = new Image();
 let originalMediaUrl = null;
@@ -96,6 +88,9 @@ let compressedBytes = 0;
 let mediaDurationSec = 0;
 
 const modeTabs = document.querySelectorAll('.mode-tab');
+const modeTabsContainer = document.getElementById('mode-tabs');
+const tabIndicator = document.getElementById('tab-indicator');
+let isFirstTabMove = true;
 const uploadHeading = document.getElementById('upload-heading');
 const uploadSubheading = document.getElementById('upload-subheading');
 const dropZoneHint = document.getElementById('drop-zone-hint');
@@ -138,13 +133,11 @@ const resetBtn = document.getElementById('reset-btn');
 const processingOverlay = document.getElementById('processing-overlay');
 const processingMessage = document.getElementById('processing-message');
 const processingBar = document.getElementById('processing-bar');
+const cancelProcessingBtn = document.getElementById('cancel-processing-btn');
 
 let toastTimeout;
 let compressTimeout;
-
-/* ==========================================================================
-   Troca de modo (abas)
-   ========================================================================== */
+let cancelRequested = false;
 
 modeTabs.forEach(btn => btn.addEventListener('click', () => switchMode(btn.dataset.mode)));
 
@@ -165,32 +158,50 @@ function switchMode(mode) {
         previewPanels[key].classList.toggle('hidden', key !== mode);
     });
 
+    let activeBtn = null;
     modeTabs.forEach(btn => {
         const active = btn.dataset.mode === mode;
-        btn.classList.toggle('bg-white', active);
-        btn.classList.toggle('dark:bg-gray-700', active);
-        btn.classList.toggle('shadow-sm', active);
+        if (active) activeBtn = btn;
         btn.classList.toggle('text-blue-600', active);
         btn.classList.toggle('dark:text-blue-400', active);
         btn.classList.toggle('font-semibold', active);
         btn.classList.toggle('text-gray-500', !active);
         btn.classList.toggle('dark:text-gray-400', !active);
         btn.classList.toggle('font-medium', !active);
-        btn.classList.toggle('hover:bg-white', !active);
-        btn.classList.toggle('dark:hover:bg-gray-700', !active);
-        btn.classList.toggle('hover:text-gray-800', !active);
-        btn.classList.toggle('dark:hover:text-white', !active);
-        btn.classList.toggle('hover:shadow-sm', !active);
+        btn.classList.toggle('hover:text-gray-700', !active);
+        btn.classList.toggle('dark:hover:text-gray-300', !active);
+        btn.setAttribute('aria-selected', active ? 'true' : 'false');
+        btn.setAttribute('tabindex', active ? '0' : '-1');
     });
+
+    moveTabIndicator(activeBtn, isFirstTabMove);
+    isFirstTabMove = false;
 }
+
+function moveTabIndicator(activeBtn, instant) {
+    if (!activeBtn || !tabIndicator || !modeTabsContainer) return;
+    const containerRect = modeTabsContainer.getBoundingClientRect();
+    const btnRect = activeBtn.getBoundingClientRect();
+    const left = btnRect.left - containerRect.left + modeTabsContainer.scrollLeft;
+
+    if (instant) tabIndicator.style.transition = 'none';
+    tabIndicator.style.width = `${btnRect.width}px`;
+    tabIndicator.style.transform = `translateX(${left}px)`;
+    if (instant) {
+        void tabIndicator.offsetWidth;
+        tabIndicator.style.transition = '';
+    }
+}
+
+window.addEventListener('resize', () => {
+    if (!currentMode) return;
+    const activeBtn = document.querySelector(`.mode-tab[data-mode="${currentMode}"]`);
+    moveTabIndicator(activeBtn, true);
+});
 
 function isLiveMode() {
     return !!(currentMode && MODE_CONFIG[currentMode].live);
 }
-
-/* ==========================================================================
-   Upload (drag & drop + input)
-   ========================================================================== */
 
 ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
     document.body.addEventListener(eventName, preventDefaults, false);
@@ -268,6 +279,9 @@ function handleFile(file) {
 function revealWorkspaceAndCompress(targetBytes) {
     uploadArea.classList.add('hidden');
     workspace.classList.remove('hidden');
+    workspace.classList.remove('reveal-in');
+    void workspace.offsetWidth;
+    workspace.classList.add('reveal-in');
 
     if (window.innerWidth < 1024) {
         setTimeout(() => workspace.scrollIntoView({ behavior: 'smooth', block: 'start' }), 100);
@@ -322,10 +336,6 @@ function loadTextSource(file, defaultKb) {
     textOriginalName.textContent = file.name;
     revealWorkspaceAndCompress(defaultKb * 1024);
 }
-
-/* ==========================================================================
-   Controles de tamanho (slider / input numérico)
-   ========================================================================== */
 
 sizeUnit.addEventListener('change', function () {
     let currentKb = parseInt(sizeSlider.value, 10);
@@ -395,10 +405,6 @@ function debouncedCompress() {
     }, 200);
 }
 
-/* ==========================================================================
-   Download / Reset
-   ========================================================================== */
-
 downloadBtn.addEventListener('click', () => {
     if (!compressedBlobUrl || !originalFile) return;
     const link = document.createElement('a');
@@ -459,10 +465,6 @@ function resetWorkspace() {
     reductionPercentEl.textContent = '--';
 }
 
-/* ==========================================================================
-   Dispatcher de compressão
-   ========================================================================== */
-
 function compressToTarget(targetBytes) {
     switch (currentMode) {
         case 'photo': compressPhotoToTarget(targetBytes); break;
@@ -494,10 +496,6 @@ function warnIfOvershoot(targetBytes) {
     }
 }
 
-/* ==========================================================================
-   Fotos (Canvas + busca binária de qualidade)
-   ========================================================================== */
-
 function compressPhotoToTarget(targetBytes) {
     const canvas = document.createElement('canvas');
     const ctx = canvas.getContext('2d');
@@ -505,8 +503,6 @@ function compressPhotoToTarget(targetBytes) {
     canvas.width = originalImageObj.width;
     canvas.height = originalImageObj.height;
 
-    // Preserva transparência (PNG/WEBP) usando saída WEBP com perdas quando suportado;
-    // apenas força fundo branco quando o formato de saída não tem canal alfa (JPEG).
     const isJpegSource = originalFile.type === 'image/jpeg';
     let supportsWebp = false;
     try {
@@ -568,6 +564,7 @@ function compressPhotoToTarget(targetBytes) {
     compressedBlobUrl = URL.createObjectURL(finalBlob);
 
     compressedPreview.src = compressedBlobUrl;
+    pulseUpdate(compressedPreview);
     compressedSizeEl.textContent = formatBytes(compressedBytes);
     updateReductionLabel();
 }
@@ -597,13 +594,10 @@ function base64ToBlob(dataUrl) {
     return base64ToPaddedBlob(dataUrl, 0);
 }
 
-/* ==========================================================================
-   FFmpeg.wasm (carregamento sob demanda, usado por Vídeos e Áudios)
-   ========================================================================== */
-
 let ffmpegInstance = null;
 let ffmpegFetchFile = null;
 let ffmpegLoadingPromise = null;
+let activeFFmpegRef = null;
 
 function getExt(filename, fallback) {
     const m = /\.[0-9a-z]+$/i.exec(filename || '');
@@ -623,18 +617,27 @@ function finalizeMediaBlob(uint8data, targetBytes, mime) {
 }
 
 async function getFFmpeg() {
-    if (ffmpegInstance) return ffmpegInstance;
+    if (ffmpegInstance) {
+        activeFFmpegRef = ffmpegInstance;
+        return ffmpegInstance;
+    }
     if (ffmpegLoadingPromise) return ffmpegLoadingPromise;
 
     ffmpegLoadingPromise = (async () => {
-        showProcessingOverlay('Carregando motor de conversão (FFmpeg.wasm)... isso só acontece na primeira vez.');
+        showProcessingOverlay('Carregando motor de conversão (FFmpeg.wasm)... isso só acontece na primeira vez.', true);
+        processingBar.classList.add('bar-indeterminate');
+        processingBar.style.width = '';
 
         const { FFmpeg } = await import('https://cdn.jsdelivr.net/npm/@ffmpeg/ffmpeg@0.12.10/dist/esm/index.js');
         const { fetchFile, toBlobURL } = await import('https://cdn.jsdelivr.net/npm/@ffmpeg/util@0.12.1/dist/esm/index.js');
 
         const ffmpeg = new FFmpeg();
+        activeFFmpegRef = ffmpeg;
         ffmpeg.on('progress', ({ progress }) => {
             updateProcessingProgress(Math.min(1, Math.max(0, progress)));
+        });
+        ffmpeg.on('log', ({ message }) => {
+            console.log('[ffmpeg]', message);
         });
 
         const baseURL = 'https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.12.6/dist/umd';
@@ -643,6 +646,7 @@ async function getFFmpeg() {
             wasmURL: await toBlobURL(`${baseURL}/ffmpeg-core.wasm`, 'application/wasm'),
         });
 
+        processingBar.classList.remove('bar-indeterminate');
         ffmpegInstance = ffmpeg;
         ffmpegFetchFile = fetchFile;
         return ffmpeg;
@@ -656,10 +660,6 @@ async function getFFmpeg() {
     }
 }
 
-/* ==========================================================================
-   Áudios (FFmpeg.wasm -> MP3 em bitrate calculado a partir do tamanho alvo)
-   ========================================================================== */
-
 async function compressAudioToTarget(targetBytes) {
     if (!originalFile) return;
     if (!mediaDurationSec || mediaDurationSec <= 0) {
@@ -668,7 +668,7 @@ async function compressAudioToTarget(targetBytes) {
     }
 
     try {
-        showProcessingOverlay('Preparando conversão de áudio...');
+        showProcessingOverlay('Preparando conversão de áudio...', true);
         const ffmpeg = await getFFmpeg();
 
         const safetyFactor = 0.94;
@@ -678,7 +678,7 @@ async function compressAudioToTarget(targetBytes) {
         const inputName = 'input' + getExt(originalFile.name, '.audio');
         const outputName = 'output.mp3';
 
-        showProcessingOverlay(`Comprimindo áudio (~${bitrateKbps} kbps)...`);
+        showProcessingOverlay(`Comprimindo áudio (~${bitrateKbps} kbps)...`, true);
         await ffmpeg.writeFile(inputName, await ffmpegFetchFile(originalFile));
         await ffmpeg.exec(['-i', inputName, '-vn', '-c:a', 'libmp3lame', '-b:a', `${bitrateKbps}k`, '-y', outputName]);
         const data = await ffmpeg.readFile(outputName);
@@ -692,20 +692,22 @@ async function compressAudioToTarget(targetBytes) {
         if (compressedBlobUrl) URL.revokeObjectURL(compressedBlobUrl);
         compressedBlobUrl = URL.createObjectURL(finalBlob);
         compressedAudioPreview.src = compressedBlobUrl;
+        pulseUpdate(compressedAudioPreview);
         compressedSizeEl.textContent = formatBytes(compressedBytes);
         updateReductionLabel();
         warnIfOvershoot(targetBytes);
     } catch (err) {
-        console.error(err);
-        showToast('Erro ao comprimir o áudio. Tente um arquivo diferente.');
+        console.error('Falha ao comprimir áudio:', err?.message || err, err);
+        if (cancelRequested) {
+            showToast('Processamento cancelado.');
+            cancelRequested = false;
+        } else {
+            showToast('Erro ao comprimir o áudio. Tente um arquivo diferente.');
+        }
     } finally {
         hideProcessingOverlay();
     }
 }
-
-/* ==========================================================================
-   Vídeos (FFmpeg.wasm -> MP4/H.264 em bitrate calculado a partir do tamanho alvo)
-   ========================================================================== */
 
 async function compressVideoToTarget(targetBytes) {
     if (!originalFile) return;
@@ -715,7 +717,7 @@ async function compressVideoToTarget(targetBytes) {
     }
 
     try {
-        showProcessingOverlay('Preparando conversão de vídeo...');
+        showProcessingOverlay('Preparando conversão de vídeo...', true);
         const ffmpeg = await getFFmpeg();
 
         const safetyFactor = 0.92;
@@ -731,10 +733,12 @@ async function compressVideoToTarget(targetBytes) {
         const inputName = 'input' + getExt(originalFile.name, '.video');
         const outputName = 'output.mp4';
 
-        showProcessingOverlay(`Comprimindo vídeo (~${videoBitrateKbps} kbps)... isso pode levar alguns minutos.`);
+        showProcessingOverlay(`Comprimindo vídeo (~${videoBitrateKbps} kbps)... isso pode levar alguns minutos.`, true);
         await ffmpeg.writeFile(inputName, await ffmpegFetchFile(originalFile));
         await ffmpeg.exec([
             '-i', inputName,
+            '-vf', 'scale=trunc(iw/2)*2:trunc(ih/2)*2',
+            '-pix_fmt', 'yuv420p',
             '-c:v', 'libx264', '-preset', 'ultrafast',
             '-b:v', `${videoBitrateKbps}k`,
             '-maxrate', `${Math.floor(videoBitrateKbps * 1.2)}k`,
@@ -754,6 +758,7 @@ async function compressVideoToTarget(targetBytes) {
         if (compressedBlobUrl) URL.revokeObjectURL(compressedBlobUrl);
         compressedBlobUrl = URL.createObjectURL(finalBlob);
         compressedVideoPreview.src = compressedBlobUrl;
+        pulseUpdate(compressedVideoPreview);
         compressedSizeEl.textContent = formatBytes(compressedBytes);
         updateReductionLabel();
         warnIfOvershoot(targetBytes);
@@ -762,16 +767,17 @@ async function compressVideoToTarget(targetBytes) {
             showToast('O tamanho escolhido é muito pequeno para a duração do vídeo; a qualidade foi reduzida ao mínimo possível.');
         }
     } catch (err) {
-        console.error(err);
-        showToast('Erro ao comprimir o vídeo. Tente um arquivo diferente ou um tamanho maior.');
+        console.error('Falha ao comprimir vídeo:', err?.message || err, err);
+        if (cancelRequested) {
+            showToast('Processamento cancelado.');
+            cancelRequested = false;
+        } else {
+            showToast('Erro ao comprimir o vídeo. Tente um arquivo diferente ou um tamanho maior.');
+        }
     } finally {
         hideProcessingOverlay();
     }
 }
-
-/* ==========================================================================
-   Textos (CompressionStream nativo -> gzip real, com padding quando possível)
-   ========================================================================== */
 
 async function compressTextToTarget(targetBytes) {
     if (!originalFile) return;
@@ -807,6 +813,7 @@ async function compressTextToTarget(targetBytes) {
         if (compressedBlobUrl) URL.revokeObjectURL(compressedBlobUrl);
         compressedBlobUrl = URL.createObjectURL(finalBlob);
         textCompressedName.textContent = `${originalFile.name}.gz`;
+        pulseUpdate(textCompressedName);
         compressedSizeEl.textContent = formatBytes(compressedBytes);
         updateReductionLabel();
     } catch (err) {
@@ -817,9 +824,12 @@ async function compressTextToTarget(targetBytes) {
     }
 }
 
-/* ==========================================================================
-   Utilitários de UI (toast, overlay de progresso, modal "Sobre")
-   ========================================================================== */
+function pulseUpdate(el) {
+    if (!el) return;
+    el.classList.remove('content-pulse');
+    void el.offsetWidth;
+    el.classList.add('content-pulse');
+}
 
 function formatBytes(bytes, decimals = 2) {
     if (bytes === 0) return '0 Bytes';
@@ -843,19 +853,32 @@ function showToast(message) {
     }, 4000);
 }
 
-function showProcessingOverlay(message) {
+function showProcessingOverlay(message, cancellable) {
     processingOverlay.classList.remove('hidden');
     processingMessage.textContent = message;
+    processingBar.classList.remove('bar-indeterminate');
     processingBar.style.width = '0%';
+    cancelProcessingBtn.classList.toggle('hidden', !cancellable);
 }
 
 function updateProcessingProgress(fraction) {
+    processingBar.classList.remove('bar-indeterminate');
     processingBar.style.width = `${Math.round(fraction * 100)}%`;
 }
 
 function hideProcessingOverlay() {
     processingOverlay.classList.add('hidden');
 }
+
+cancelProcessingBtn.addEventListener('click', () => {
+    cancelRequested = true;
+    if (activeFFmpegRef) {
+        try { activeFFmpegRef.terminate(); } catch (e) {}
+    }
+    ffmpegInstance = null;
+    ffmpegLoadingPromise = null;
+    activeFFmpegRef = null;
+});
 
 function openAboutModal() {
     const modal = document.getElementById('about-modal');
@@ -876,9 +899,5 @@ function closeAboutModal() {
         modal.classList.add('hidden');
     }, 300);
 }
-
-/* ==========================================================================
-   Inicialização
-   ========================================================================== */
 
 switchMode('photo');
