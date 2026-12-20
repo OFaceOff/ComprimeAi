@@ -657,9 +657,12 @@ async function getFFmpeg() {
 
     ffmpegLoadingPromise = (async () => {
         showProcessingOverlay('Carregando motor de conversão (FFmpeg.wasm)... isso só acontece na primeira vez.', true);
+        console.log('[ffmpeg] crossOriginIsolated:', window.crossOriginIsolated, '| SharedArrayBuffer:', typeof SharedArrayBuffer);
+        console.log('[ffmpeg] importando módulos @ffmpeg/ffmpeg e @ffmpeg/util...');
 
         const { FFmpeg } = await import('https://cdn.jsdelivr.net/npm/@ffmpeg/ffmpeg@0.12.10/dist/esm/index.js');
         const { fetchFile, toBlobURL } = await import('https://cdn.jsdelivr.net/npm/@ffmpeg/util@0.12.1/dist/esm/index.js');
+        console.log('[ffmpeg] módulos importados, criando instância do FFmpeg...');
 
         const ffmpeg = new FFmpeg();
         activeFFmpegRef = ffmpeg;
@@ -667,20 +670,39 @@ async function getFFmpeg() {
             updateProcessingProgress(progress);
         });
         ffmpeg.on('log', ({ message }) => {
-            console.log('[ffmpeg]', message);
+            console.log('[ffmpeg log]', message);
         });
 
         const baseURL = 'https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.12.6/dist/umd';
         const classWorkerURL = 'https://cdn.jsdelivr.net/npm/@ffmpeg/ffmpeg@0.12.10/dist/esm/worker.js';
+        console.log('[ffmpeg] baixando ffmpeg-core.js...');
         const coreURLBlob = await toBlobURL(`${baseURL}/ffmpeg-core.js`, 'text/javascript');
+        console.log('[ffmpeg] baixando ffmpeg-core.wasm...');
         const wasmURLBlob = await fetchWithProgress(
             `${baseURL}/ffmpeg-core.wasm`, 'application/wasm', updateProcessingProgress);
+        console.log('[ffmpeg] baixando worker.js...');
         const classWorkerURLBlob = await toBlobURL(classWorkerURL, 'text/javascript');
-        await ffmpeg.load({
-            coreURL: coreURLBlob,
-            wasmURL: wasmURLBlob,
-            classWorkerURL: classWorkerURLBlob,
+        console.log('[ffmpeg] arquivos prontos, chamando ffmpeg.load()...');
+
+        const loadTimeoutMs = 25000;
+        let timeoutHandle;
+        const timeoutPromise = new Promise((_, reject) => {
+            timeoutHandle = setTimeout(() => {
+                reject(new Error(`ffmpeg.load() não respondeu em ${loadTimeoutMs / 1000}s: travou na comunicação com a worker interna do FFmpeg, sem erro relatado por ela.`));
+            }, loadTimeoutMs);
         });
+        try {
+            await Promise.race([
+                ffmpeg.load({
+                    coreURL: coreURLBlob,
+                    wasmURL: wasmURLBlob,
+                    classWorkerURL: classWorkerURLBlob,
+                }).then(() => console.log('[ffmpeg] ffmpeg.load() concluído com sucesso!')),
+                timeoutPromise,
+            ]);
+        } finally {
+            clearTimeout(timeoutHandle);
+        }
 
         ffmpegInstance = ffmpeg;
         ffmpegFetchFile = fetchFile;
