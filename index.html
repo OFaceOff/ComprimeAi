@@ -361,15 +361,19 @@
 
     <div id="processing-overlay"
         class="fixed inset-0 bg-gray-900/60 dark:bg-black/70 z-50 hidden flex items-center justify-center backdrop-blur-sm p-4">
-        <div class="bg-white dark:bg-gray-800 w-full max-w-sm p-6 rounded-2xl shadow-xl text-center">
-            <i data-lucide="loader-circle" class="w-8 h-8 text-blue-600 dark:text-blue-400 mx-auto mb-4 animate-spin"></i>
-            <p id="processing-message" class="text-sm text-gray-700 dark:text-gray-200 mb-4">Processando...</p>
-            <div class="w-full bg-gray-200 dark:bg-gray-700 rounded-full h-2 overflow-hidden">
-                <div id="processing-bar" class="bg-blue-600 dark:bg-blue-500 h-2 rounded-full bar-anim"
-                    style="width: 0%"></div>
+        <div class="processing-card bg-white dark:bg-gray-800 w-full max-w-sm p-8 rounded-3xl text-center modal-anim">
+            <div class="processing-ring-wrap">
+                <svg class="processing-ring" viewBox="0 0 100 100">
+                    <circle class="processing-ring-track" cx="50" cy="50" r="42"></circle>
+                    <circle id="processing-ring-fill" class="processing-ring-fill" cx="50" cy="50" r="42"></circle>
+                </svg>
+                <span id="processing-percent" class="processing-percent"></span>
             </div>
-            <button id="cancel-processing-btn"
-                class="press hidden mt-4 text-sm font-medium text-gray-500 dark:text-gray-400 hover:text-red-600 dark:hover:text-red-400 transition-colors">
+            <p id="processing-message" class="text-sm font-medium text-gray-700 dark:text-gray-200 mt-5 mb-1">
+                Processando...</p>
+            <p id="processing-elapsed" class="processing-elapsed">0:00</p>
+            <button id="cancel-processing-btn" class="press hidden cancel-btn">
+                <i data-lucide="x" class="w-3.5 h-3.5"></i>
                 Cancelar
             </button>
         </div>

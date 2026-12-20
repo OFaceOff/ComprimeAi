@@ -131,9 +131,16 @@ const downloadBtn = document.getElementById('download-btn');
 const resetBtn = document.getElementById('reset-btn');
 
 const processingOverlay = document.getElementById('processing-overlay');
+const processingCard = processingOverlay.querySelector('.processing-card');
 const processingMessage = document.getElementById('processing-message');
-const processingBar = document.getElementById('processing-bar');
+const processingRingFill = document.getElementById('processing-ring-fill');
+const processingPercent = document.getElementById('processing-percent');
+const processingElapsed = document.getElementById('processing-elapsed');
 const cancelProcessingBtn = document.getElementById('cancel-processing-btn');
+
+const PROCESSING_RING_CIRCUMFERENCE = 263.9;
+let processingStartTime = 0;
+let processingTimerInterval = null;
 
 let toastTimeout;
 let compressTimeout;
@@ -616,6 +623,31 @@ function finalizeMediaBlob(uint8data, targetBytes, mime) {
     return new Blob([uint8data], { type: mime });
 }
 
+async function fetchWithProgress(url, mimeType, onFraction) {
+    const response = await fetch(url);
+    const contentLength = response.headers.get('Content-Length');
+    const total = contentLength ? parseInt(contentLength, 10) : 0;
+
+    if (!response.body || !total) {
+        const blob = await response.blob();
+        return URL.createObjectURL(blob);
+    }
+
+    const reader = response.body.getReader();
+    const chunks = [];
+    let loaded = 0;
+    while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        chunks.push(value);
+        loaded += value.length;
+        onFraction(Math.min(0.995, loaded / total));
+    }
+
+    const blob = new Blob(chunks, { type: mimeType });
+    return URL.createObjectURL(blob);
+}
+
 async function getFFmpeg() {
     if (ffmpegInstance) {
         activeFFmpegRef = ffmpegInstance;
@@ -625,8 +657,6 @@ async function getFFmpeg() {
 
     ffmpegLoadingPromise = (async () => {
         showProcessingOverlay('Carregando motor de conversão (FFmpeg.wasm)... isso só acontece na primeira vez.', true);
-        processingBar.classList.add('bar-indeterminate');
-        processingBar.style.width = '';
 
         const { FFmpeg } = await import('https://cdn.jsdelivr.net/npm/@ffmpeg/ffmpeg@0.12.10/dist/esm/index.js');
         const { fetchFile, toBlobURL } = await import('https://cdn.jsdelivr.net/npm/@ffmpeg/util@0.12.1/dist/esm/index.js');
@@ -634,19 +664,24 @@ async function getFFmpeg() {
         const ffmpeg = new FFmpeg();
         activeFFmpegRef = ffmpeg;
         ffmpeg.on('progress', ({ progress }) => {
-            updateProcessingProgress(Math.min(1, Math.max(0, progress)));
+            updateProcessingProgress(progress);
         });
         ffmpeg.on('log', ({ message }) => {
             console.log('[ffmpeg]', message);
         });
 
         const baseURL = 'https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.12.6/dist/umd';
+        const classWorkerURL = 'https://cdn.jsdelivr.net/npm/@ffmpeg/ffmpeg@0.12.10/dist/esm/worker.js';
+        const coreURLBlob = await toBlobURL(`${baseURL}/ffmpeg-core.js`, 'text/javascript');
+        const wasmURLBlob = await fetchWithProgress(
+            `${baseURL}/ffmpeg-core.wasm`, 'application/wasm', updateProcessingProgress);
+        const classWorkerURLBlob = await toBlobURL(classWorkerURL, 'text/javascript');
         await ffmpeg.load({
-            coreURL: await toBlobURL(`${baseURL}/ffmpeg-core.js`, 'text/javascript'),
-            wasmURL: await toBlobURL(`${baseURL}/ffmpeg-core.wasm`, 'application/wasm'),
+            coreURL: coreURLBlob,
+            wasmURL: wasmURLBlob,
+            classWorkerURL: classWorkerURLBlob,
         });
 
-        processingBar.classList.remove('bar-indeterminate');
         ffmpegInstance = ffmpeg;
         ffmpegFetchFile = fetchFile;
         return ffmpeg;
@@ -854,20 +889,49 @@ function showToast(message) {
 }
 
 function showProcessingOverlay(message, cancellable) {
+    const wasHidden = processingOverlay.classList.contains('hidden');
     processingOverlay.classList.remove('hidden');
     processingMessage.textContent = message;
-    processingBar.classList.remove('bar-indeterminate');
-    processingBar.style.width = '0%';
     cancelProcessingBtn.classList.toggle('hidden', !cancellable);
+    setProcessingIndeterminate();
+    if (wasHidden) startProcessingTimer();
+}
+
+function setProcessingIndeterminate() {
+    processingCard.classList.add('processing-ring--indeterminate');
+    processingPercent.textContent = '';
 }
 
 function updateProcessingProgress(fraction) {
-    processingBar.classList.remove('bar-indeterminate');
-    processingBar.style.width = `${Math.round(fraction * 100)}%`;
+    const clamped = Math.min(1, Math.max(0, fraction));
+    processingCard.classList.remove('processing-ring--indeterminate');
+    processingRingFill.style.strokeDashoffset =
+        `${PROCESSING_RING_CIRCUMFERENCE * (1 - clamped)}`;
+    processingPercent.textContent = `${Math.round(clamped * 100)}%`;
+}
+
+function startProcessingTimer() {
+    processingStartTime = Date.now();
+    updateProcessingElapsedLabel();
+    clearInterval(processingTimerInterval);
+    processingTimerInterval = setInterval(updateProcessingElapsedLabel, 1000);
+}
+
+function stopProcessingTimer() {
+    clearInterval(processingTimerInterval);
+    processingTimerInterval = null;
+}
+
+function updateProcessingElapsedLabel() {
+    const totalSeconds = Math.floor((Date.now() - processingStartTime) / 1000);
+    const minutes = Math.floor(totalSeconds / 60);
+    const seconds = totalSeconds % 60;
+    processingElapsed.textContent = `${minutes}:${String(seconds).padStart(2, '0')}`;
 }
 
 function hideProcessingOverlay() {
     processingOverlay.classList.add('hidden');
+    stopProcessingTimer();
 }
 
 cancelProcessingBtn.addEventListener('click', () => {
