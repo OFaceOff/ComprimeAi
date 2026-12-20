@@ -45,10 +45,15 @@ const MODE_CONFIG = {
         maxUploadMb: 300,
         label: 'vídeos',
         live: false,
+        maintenance: true,
         uploadTitle: 'Reduza o tamanho dos seus vídeos',
         uploadSubtitle: 'Comprima vídeos MP4, WEBM, MOV ou MKV indicando o tamanho exato desejado. O processamento roda no seu navegador via WebAssembly (FFmpeg.wasm).',
         uploadHint: 'Suporta MP4, WEBM, MOV, MKV (Máx. 300MB)',
         rejectMessage: 'Por favor, selecione apenas arquivos de vídeo.',
+        maintenanceTitle: 'Compressão de vídeo em manutenção',
+        maintenanceSubtitle: 'Estamos corrigindo um problema técnico nessa função. Ela fica indisponível por enquanto; volte em breve.',
+        maintenanceHint: 'Função temporariamente desativada',
+        maintenanceMessage: 'A compressão de vídeo está temporariamente desativada enquanto corrigimos um problema técnico.',
     },
     audio: {
         accept: 'audio/*',
@@ -57,10 +62,15 @@ const MODE_CONFIG = {
         maxUploadMb: 100,
         label: 'áudios',
         live: false,
+        maintenance: true,
         uploadTitle: 'Reduza o tamanho dos seus áudios',
         uploadSubtitle: 'Comprima áudios MP3, WAV, OGG ou M4A indicando o tamanho exato desejado. O processamento roda no seu navegador via WebAssembly (FFmpeg.wasm).',
         uploadHint: 'Suporta MP3, WAV, OGG, M4A (Máx. 100MB)',
         rejectMessage: 'Por favor, selecione apenas arquivos de áudio.',
+        maintenanceTitle: 'Compressão de áudio em manutenção',
+        maintenanceSubtitle: 'Estamos corrigindo um problema técnico nessa função. Ela fica indisponível por enquanto; volte em breve.',
+        maintenanceHint: 'Função temporariamente desativada',
+        maintenanceMessage: 'A compressão de áudio está temporariamente desativada enquanto corrigimos um problema técnico.',
     },
     text: {
         accept: '.txt,.csv,.json,.md,.html,.htm,.css,.js,.xml,.log,.yaml,.yml,text/*',
@@ -156,10 +166,15 @@ function switchMode(mode) {
     resetWorkspace();
 
     fileInput.accept = cfg.accept;
-    uploadHeading.textContent = cfg.uploadTitle;
-    uploadSubheading.textContent = cfg.uploadSubtitle;
-    dropZoneHint.textContent = cfg.uploadHint;
+    uploadHeading.textContent = cfg.maintenance ? cfg.maintenanceTitle : cfg.uploadTitle;
+    uploadSubheading.textContent = cfg.maintenance ? cfg.maintenanceSubtitle : cfg.uploadSubtitle;
+    dropZoneHint.textContent = cfg.maintenance ? cfg.maintenanceHint : cfg.uploadHint;
     recompressBtn.classList.toggle('hidden', cfg.live);
+
+    fileInput.disabled = !!cfg.maintenance;
+    dropZone.classList.toggle('opacity-50', !!cfg.maintenance);
+    dropZone.classList.toggle('pointer-events-none', !!cfg.maintenance);
+    dropZone.classList.toggle('cursor-not-allowed', !!cfg.maintenance);
 
     Object.keys(previewPanels).forEach(key => {
         previewPanels[key].classList.toggle('hidden', key !== mode);
@@ -247,6 +262,11 @@ function fileMatchesMode(file, mode) {
 
 function handleFile(file) {
     const cfg = MODE_CONFIG[currentMode];
+
+    if (cfg.maintenance) {
+        showToast(cfg.maintenanceMessage);
+        return;
+    }
 
     if (!fileMatchesMode(file, currentMode)) {
         showToast(cfg.rejectMessage);
