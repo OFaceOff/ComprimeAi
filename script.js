@@ -126,6 +126,10 @@ const compressedAudioPreview = document.getElementById('compressed-audio-preview
 const textOriginalName = document.getElementById('text-original-name');
 const textCompressedName = document.getElementById('text-compressed-name');
 
+const photoFormatGroup = document.getElementById('photo-format-group');
+const photoFormatSelect = document.getElementById('photo-format-select');
+let selectedPhotoFormat = 'auto';
+
 const sizeSlider = document.getElementById('size-slider');
 const sizeInput = document.getElementById('size-input');
 const sizeUnit = document.getElementById('size-unit');
@@ -170,6 +174,7 @@ function switchMode(mode) {
     uploadSubheading.textContent = cfg.maintenance ? cfg.maintenanceSubtitle : cfg.uploadSubtitle;
     dropZoneHint.textContent = cfg.maintenance ? cfg.maintenanceHint : cfg.uploadHint;
     recompressBtn.classList.toggle('hidden', cfg.live);
+    photoFormatGroup.classList.toggle('hidden', mode !== 'photo');
 
     fileInput.disabled = !!cfg.maintenance;
     dropZone.classList.toggle('opacity-50', !!cfg.maintenance);
@@ -411,6 +416,11 @@ sizeInput.addEventListener('blur', function () {
     }
 });
 
+photoFormatSelect.addEventListener('change', function () {
+    selectedPhotoFormat = this.value;
+    if (isLiveMode()) debouncedCompress();
+});
+
 recompressBtn.addEventListener('click', () => {
     if (!originalFile) return;
     let val = parseFloat(sizeInput.value) || 0;
@@ -537,8 +547,21 @@ function compressPhotoToTarget(targetBytes) {
     } catch (e) {
         supportsWebp = false;
     }
-    const outputMime = isJpegSource ? 'image/jpeg' : (supportsWebp ? 'image/webp' : 'image/jpeg');
-    const preservesAlpha = outputMime === 'image/webp';
+
+    let outputMime;
+    if (selectedPhotoFormat === 'jpg') {
+        outputMime = 'image/jpeg';
+    } else if (selectedPhotoFormat === 'png') {
+        outputMime = 'image/png';
+    } else if (selectedPhotoFormat === 'webp') {
+        if (!supportsWebp) showToast('Seu navegador não suporta exportar em WEBP; usando JPG no lugar.');
+        outputMime = supportsWebp ? 'image/webp' : 'image/jpeg';
+    } else {
+        outputMime = isJpegSource ? 'image/jpeg' : (supportsWebp ? 'image/webp' : 'image/jpeg');
+    }
+
+    const isPng = outputMime === 'image/png';
+    const preservesAlpha = outputMime === 'image/webp' || isPng;
 
     if (!preservesAlpha) {
         ctx.fillStyle = '#FFFFFF';
@@ -552,7 +575,7 @@ function compressPhotoToTarget(targetBytes) {
     let bestDiff = Infinity;
     let maxDataSize = calculateBase64Size(bestData);
 
-    if (targetBytes < maxDataSize) {
+    if (!isPng && targetBytes < maxDataSize) {
         for (let i = 0; i < 8; i++) {
             let q = (minQ + maxQ) / 2;
             let data = canvas.toDataURL(outputMime, q);
@@ -583,7 +606,9 @@ function compressPhotoToTarget(targetBytes) {
     }
 
     compressedBytes = finalBlob.size;
-    compressedExt = outputMime === 'image/webp' ? 'webp' : 'jpg';
+    compressedExt = isPng ? 'png' : (outputMime === 'image/webp' ? 'webp' : 'jpg');
+
+    if (isPng) warnIfOvershoot(targetBytes);
 
     if (compressedBlobUrl) {
         URL.revokeObjectURL(compressedBlobUrl);
